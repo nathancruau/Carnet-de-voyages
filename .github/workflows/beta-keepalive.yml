@@ -1,0 +1,36 @@
+name: Garder la bêta en ligne (redéploiement hebdomadaire)
+
+# Firebase supprime un canal de prévisualisation 30 jours après son dernier
+# déploiement — et le recrée ensuite avec une NOUVELLE adresse. On redéploie donc
+# la branche `beta` chaque lundi, même sans nouvelle version, pour que la bêta
+# garde toujours la même URL. (Les tâches programmées GitHub ne partent que de la
+# branche par défaut : ce fichier vit sur `main`, mais déploie le code de `beta`.)
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'   # lundi 06:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-beta
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: beta
+      - name: Redéployer la bêta (canal « beta »)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CARNET_DE_VOYAGE_2DC04 }}
+          channelId: beta
+          expires: 30d
+          projectId: carnet-de-voyage-2dc04
+          # firebase-tools 15.34.1+ refuse le déploiement (403, permission manquante)
+          firebaseToolsVersion: 15.34.0
