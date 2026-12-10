@@ -1413,7 +1413,7 @@ function _hv2CoverHtml(trip, fallbackEmoji) {
   const ph = `<div class="hv2-card-ph" style="--tc:${_esc(trip.color || '#0d9488')}"${trip.photo ? ' hidden' : ''}>${_esc(fallbackEmoji)}</div>`;
   if (!trip.photo) return ph;
   return `<img class="hv2-card-img" src="${_esc(trip.photo)}" alt="" loading="lazy" decoding="async"
-            onerror="this.remove();this.parentElement.querySelector('.hv2-card-ph').hidden=false">${ph}`;
+            onerror="var p=this.parentElement,q=p&&p.querySelector('.hv2-card-ph');this.remove();if(q)q.hidden=false">${ph}`;
 }
 
 function _hv2CompsHtml(comps) {
