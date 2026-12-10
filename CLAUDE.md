@@ -18,7 +18,7 @@ Quatre endroits à synchroniser, toujours le même numéro N :
 | `sw.js` | `const SHELL_CACHE = 'cv-shell-N'` |
 | `store.js` | `export const APP_VERSION = 'N'` |
 
-Version actuelle : **255**
+Version actuelle : **256**
 
 ---
 
@@ -189,6 +189,14 @@ functions/
   - Appareil abonné (`pushActive()`) : share.js ne lance plus ses notifications locales (doublon), le toast in-app reste.
   - **Déploiement** : `.github/workflows/firebase-functions.yml` (push sur main/beta touchant `functions/**`, ou manuel). Le compte de service du secret doit avoir les rôles Cloud Functions Admin, Service Account User, Cloud Build Editor, Artifact Registry Administrator, Eventarc Admin — sinon `firebase deploy --only functions` depuis un ordinateur. `firebase.json` : `functions` + `functions/**` exclu de l'hébergement.
 - **Sorties** : la fenêtre de sortie utilise `createPickerMap` (homemap.js — 2ᵉ instance MapLibre, fond Standard, tap = PIN, détruite à la fermeture) + bouton 🎯 Ma position ; **Leaflet supprimé** (`vendor/leaflet.*`, `vendor/images`, règles CSS, exceptions tactiles). Enregistrement : le PIN existant est **fusionné** (avant : remplacé, champs perdus), `pin.countryCode/countryFlag` posés comme pour les événements (couleur de pays sur la carte, tampon pays du logo), photos réduites à 2000 px (avant : originaux de plusieurs Mo dans le stockage local). Écran d'une sortie : compagnons, drapeau du pays, « du … au … ».
+
+---
+
+## v256 — ⚠️ perte de photos : suppression automatique Storage désactivée
+
+- **Bug critique** : quand la copie cloud dépassait ~900 Ko même compressée, `compressTripsForFirestore` → `_stripAllPhotos` vidait **toutes** les photos, liens Storage compris ; `_doSync` (auth.js) voyait alors ces URLs « disparues » et appelait `deletePhoto` → fichiers **effacés de Storage**, et la copie sans photos était écrite dans Firestore. (La prod v211 a la même logique, sans même le filtre « mon dossier ».)
+- Correctifs : `_stripAllPhotos` ne retire plus que le base64 (les URLs sont gardées) ; **plus aucune suppression automatique** de fichiers Storage pendant la synchro ; bouton « Nettoyer les photos en double » retiré des Paramètres (il effaçait tout fichier non référencé).
+- Récupération : Cloud Storage garde les objets supprimés 7 jours (soft delete, réglage par défaut des buckets) → les restaurer depuis la console Google Cloud (bucket → afficher les données supprimées). Copies locales possibles : localStorage de l'origine prod et de l'ancienne origine bêta (`--beta-qtq9hw84`, appli installée), documents `shared_trips`.
 
 ---
 

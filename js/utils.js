@@ -390,22 +390,26 @@ export async function compressTripPhotos(trip, maxSize = GOOD_TIER.maxSize, qual
 
 /** Strip every embedded photo from a trip (last-resort fallback below). */
 function _stripAllPhotos(trip) {
+  // v256 — ne retire QUE les photos embarquées (base64). Les liens Storage (quelques
+  // dizaines d'octets) sont gardés : avant, ce dernier recours vidait toutes les photos
+  // de la copie cloud, et la synchro effaçait ensuite les fichiers de Storage.
+  const keep = u => typeof u === 'string' && u && !u.startsWith('data:');
   const t = JSON.parse(JSON.stringify(trip));
-  delete t.photo;
-  t.photos = [];
+  if (!keep(t.photo)) delete t.photo;
+  t.photos = (t.photos || []).filter(p => keep(p?.url));
   if (t.pin?.gpxPoints) delete t.pin.gpxPoints;
   t.days = (t.days || []).map(day => ({
     ...day,
     items: (day.items || []).map(item => {
       const i = { ...item };
-      delete i.photo;
-      i.photos = [];
-      if (i.journalData) i.journalData = { ...i.journalData, photos: [] };
+      if (!keep(i.photo)) delete i.photo;
+      i.photos = (i.photos || []).filter(p => keep(p?.url));
+      if (i.journalData) i.journalData = { ...i.journalData, photos: (i.journalData.photos || []).filter(keep) };
       delete i.gpxPoints;
       return i;
     }),
   }));
-  t.journalEntries = (t.journalEntries || []).map(je => ({ ...je, photos: [] }));
+  t.journalEntries = (t.journalEntries || []).map(je => ({ ...je, photos: (je.photos || []).filter(p => keep(p?.url)) }));
   t.realExpenses = (t.realExpenses || []).map(e => e.receipt && String(e.receipt).startsWith('data:') ? { ...e, receipt: null } : e);
   return t;
 }

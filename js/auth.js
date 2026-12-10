@@ -20,7 +20,7 @@
 
 import { firebaseConfig } from './firebase-config.js';
 import { compressTripsForFirestore, transformTripPhotos, compressPhotoDataUrl, FIRESTORE_SIZE_LIMIT } from './utils.js';
-import { initPhotoStore, isPhotoStoreReady, uploadPhoto, deletePhoto, cleanupOrphanedPhotos } from './photostore.js';
+import { initPhotoStore, isPhotoStoreReady, uploadPhoto, cleanupOrphanedPhotos } from './photostore.js';
 import { getSharedTripIds } from './store.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/11.1.0';
@@ -330,25 +330,11 @@ async function _doSync(localState, recentlyDeletedIds = []) {
     const stateToWrite = { ...rest, trips: cloudTrips };
     await _setDocFn(_docFn(_db, 'users', _uid), JSON.parse(JSON.stringify(stateToWrite)), { merge: true });
 
-    // Clean up Storage files that dropped out of every trip since the last
-    // confirmed write (photo removed, or the whole trip deleted) — otherwise
-    // they'd sit in Storage forever as unreferenced, silently billed orphans.
-    // Best-effort: never blocks or fails the sync (deletePhoto swallows its
-    // own errors).
-    if (_lastServerTrips) {
-      const newUrls = _collectStorageUrls(cloudTrips);
-      // Seulement les fichiers de NOTRE dossier : une photo d'un autre (propriétaire
-      // d'un voyage partagé qu'on vient de quitter…) n'est jamais effacée par nous (v247)
-      const mine = `users%2F${_uid}%2F`;
-      const gone = [..._collectStorageUrls(_lastServerTrips)].filter(url => !newUrls.has(url) && url.includes(mine));
-      // Les documents partagés ne sont relus que si une photo a réellement disparu
-      // (v252) — avant : lecture de tous les shared_trips à chaque synchro
-      if (gone.length) {
-        const sharedIds = getSharedTripIds().filter(id => cloudTrips.some(t => t.id === id));
-        const sharedUrls = sharedIds.length ? await _collectSharedTripsUrls(sharedIds) : new Set();
-        for (const url of gone) if (!sharedUrls.has(url)) deletePhoto(url);
-      }
-    }
+    // v256 : PLUS AUCUNE suppression automatique de fichiers Storage pendant la synchro.
+    // Elle effaçait les photos dès qu'une copie envoyée n'en contenait plus les liens —
+    // y compris quand c'était le repli « trop gros, sans photos » qui les avait retirés,
+    // ou une copie locale incomplète (nouvel appareil, nouvelle adresse). Garder quelques
+    // fichiers orphelins coûte quelques centimes ; perdre des photos est irréversible.
 
     // Keep our cache current with what we just wrote
     _lastServerTrips = stateToWrite.trips || null;

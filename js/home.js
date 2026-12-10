@@ -2414,7 +2414,7 @@ function _openSettingsModal() {
       <div class="hv2-fsec">Données</div>
       <div class="hv2-card-group">
         ${btnRow('data-action="export-all"', '⬇ Exporter (CSV)')}
-        ${user ? btnRow('settings-cleanup-photos', '🧹 Nettoyer les photos en double') : ''}
+        ${'' /* v256 : « Nettoyer les photos en double » retiré — il effaçait de Storage tout fichier non référencé, y compris quand les références avaient été perdues */}
         ${btnRow('settings-backfill-countries', '🌍 Détecter les pays des PINs existants')}
         ${btnRow('settings-force-update', '🔄 Forcer la mise à jour de l\'appli')}
         ${btnRow('settings-clear-data', '🗑 Effacer toutes les données', 'hv2-row-danger')}
