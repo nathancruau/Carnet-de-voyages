@@ -27,7 +27,7 @@ Version actuelle : **254**
 | Environnement | Branche | Déploiement | URL |
 |---------------|---------|-------------|-----|
 | Production | `main` | `.github/workflows/firebase-hosting.yml` (canal `live`) | `carnet-de-voyage-2dc04.web.app` |
-| Bêta | `beta` | `.github/workflows/firebase-beta.yml` (canal preview `beta`) | `carnet-de-voyage-2dc04--beta-qtq9hw84.web.app` |
+| Bêta | `beta` | `.github/workflows/firebase-beta.yml` (canal preview `beta`) | `carnet-de-voyage-2dc04--beta-5ce54mha.web.app` |
 
 - **Même projet Firebase** : même Auth, même Firestore → la bêta lit et écrit les **vraies données**.
   Toute modif du format des données dans la bêta doit rester rétro-compatible avec la prod
@@ -35,7 +35,7 @@ Version actuelle : **254**
 - Origine différente → localStorage et service worker séparés (pas de conflit de cache).
 - Badge violet « BÊTA » + titre préfixé « β » quand `location.hostname` contient `--beta` (`app.js`). Même code partout, rien à retirer au merge.
 - **Connexion Google sur la bêta** : `auth.js` utilise `authDomain = location.hostname` sur le domaine bêta (redirect OAuth même origine, sinon Safari/Chrome perdent le résultat). Prérequis côté console : domaine bêta dans Firebase → Authentication → Domaines autorisés, et `https://<domaine bêta>/__/auth/handler` dans les URI de redirection du client OAuth Web (Google Cloud → API et services → Identifiants). `sw.js` laisse passer les URLs `/__/*` sans les intercepter (sinon le retour OAuth reçoit index.html du cache).
-- Le canal expire 30 j après le dernier déploiement (relancer via « Run workflow » si besoin).
+- Le canal expire 30 j après le dernier déploiement, et Firebase le recrée ensuite avec une **nouvelle adresse** (arrivé fin 2026 : `--beta-qtq9hw84` → `--beta-5ce54mha` ; il a fallu ajouter le nouveau domaine dans Firebase Auth + l'URI de redirection OAuth). Depuis, `.github/workflows/beta-keepalive.yml` (sur `main`, seule branche d'où partent les tâches programmées) redéploie `beta` chaque lundi. firebase-tools est figé en 15.34.0 dans les workflows (15.34.1 : 403 `serviceusage.services.get`).
 - Workflow : développer sur `beta` (ou des branches mergées dans `beta`) → tester sur l'URL bêta → PR `beta` → `main`.
 
 ---
